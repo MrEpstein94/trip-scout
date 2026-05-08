@@ -1,0 +1,544 @@
+:root {
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  color: #1f2933;
+  background:
+    radial-gradient(circle at top left, rgba(42, 157, 143, 0.18), transparent 28%),
+    linear-gradient(180deg, #f6faf8 0%, #eef4f7 100%);
+  line-height: 1.5;
+  font-weight: 400;
+  color-scheme: light;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  min-height: 48px;
+}
+
+button {
+  cursor: pointer;
+}
+
+.app-shell {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding:
+    max(18px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(32px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+
+.topbar,
+.section-header,
+.card-top,
+.price-row,
+.form-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.topbar {
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.topbar h1,
+.hero-panel h2,
+.section-header h2,
+.trip-card h3,
+.compare-column h3,
+.watchlist-card h3,
+.admin-layout h2,
+.form-title,
+.empty-state h2 {
+  margin: 0;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.72rem;
+  color: #2a9d8f;
+  font-weight: 700;
+}
+
+.subtle {
+  color: #52606d;
+  margin: 8px 0 0;
+}
+
+.status-card,
+.panel,
+.trip-card {
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(138, 170, 189, 0.2);
+  border-radius: 22px;
+  box-shadow: 0 20px 60px rgba(31, 41, 51, 0.08);
+  backdrop-filter: blur(18px);
+}
+
+.status-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  max-width: 360px;
+}
+
+.status-card p,
+.status-card strong {
+  margin: 0;
+}
+
+.status-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-top: 5px;
+  background: #2a9d8f;
+  box-shadow: 0 0 0 6px rgba(42, 157, 143, 0.16);
+}
+
+.tabbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.tab,
+.primary-button,
+.secondary-button {
+  border-radius: 999px;
+  padding: 12px 18px;
+  border: none;
+  transition: transform 0.16s ease, opacity 0.16s ease, background 0.16s ease;
+}
+
+.tab {
+  background: rgba(255, 255, 255, 0.7);
+  color: #334e68;
+}
+
+.tab.active,
+.primary-button {
+  background: #0f766e;
+  color: #fff;
+}
+
+.secondary-button {
+  background: #e4ecf2;
+  color: #1f2933;
+}
+
+.subtle-button {
+  background: #1d3557;
+}
+
+.tab:hover,
+.primary-button:hover,
+.secondary-button:hover {
+  transform: translateY(-1px);
+}
+
+.panel,
+.trip-card {
+  padding: 24px;
+}
+
+.dashboard-grid,
+.results-layout,
+.admin-layout {
+  display: grid;
+  gap: 20px;
+}
+
+.dashboard-grid {
+  grid-template-columns: 1.15fr 1fr;
+}
+
+.hero-panel {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.hero-metrics,
+.trip-grid,
+.watchlist-grid,
+.compare-grid,
+.quick-picks,
+.suggestion-row,
+.tag-row {
+  display: grid;
+  gap: 16px;
+}
+
+.quick-picks,
+.suggestion-row,
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.hero-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 28px;
+}
+
+.quick-picks {
+  margin-top: 20px;
+}
+
+.quick-pick,
+.detail-chip,
+.suggestion-chip {
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 0.88rem;
+}
+
+.quick-pick,
+.detail-chip {
+  background: #e8f5f2;
+  color: #155e63;
+}
+
+.suggestion-chip {
+  border: 1px solid #cfe1ea;
+  background: #fff;
+  color: #334e68;
+}
+
+.suggestion-chip:hover {
+  transform: translateY(-1px);
+}
+
+.hero-metrics div,
+.mini-stat {
+  background: #f7fbfc;
+  border-radius: 18px;
+  padding: 16px;
+}
+
+.hero-metrics strong,
+.mini-stat strong,
+.price-row strong {
+  display: block;
+  font-size: 1.2rem;
+}
+
+.hero-metrics span,
+.mini-stat span {
+  color: #52606d;
+  font-size: 0.92rem;
+}
+
+.field-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.field-wide {
+  grid-column: 1 / -1;
+}
+
+label {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  border: 1px solid #d1dde8;
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: #fff;
+  color: #1f2933;
+}
+
+.search-form {
+  display: grid;
+  gap: 20px;
+}
+
+.form-title {
+  font-size: 1.5rem;
+}
+
+.section-header {
+  align-items: end;
+}
+
+.section-header.compact {
+  margin-bottom: 18px;
+}
+
+.trip-grid {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.trip-card {
+  display: grid;
+  gap: 18px;
+}
+
+.callout-box {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #eef8f5;
+  color: #1f2933;
+}
+
+.callout-box p,
+.callout-box strong {
+  margin: 0;
+}
+
+.callout-box p {
+  margin-top: 6px;
+}
+
+.pill {
+  align-self: flex-start;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.pill.best-value {
+  background: #d8f3dc;
+  color: #1b4332;
+}
+
+.pill.cheapest,
+.pill.good {
+  background: #d9ed92;
+  color: #3a5a40;
+}
+
+.pill.best-weather,
+.pill.fair {
+  background: #caf0f8;
+  color: #023e8a;
+}
+
+.pill.avoid,
+.pill.expensive {
+  background: #f8d7da;
+  color: #842029;
+}
+
+.price-row,
+.price-grid,
+.card-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.price-row {
+  align-items: center;
+}
+
+.total-row {
+  background: #f4f8fb;
+  padding: 16px;
+  border-radius: 18px;
+}
+
+.price-grid {
+  flex-wrap: wrap;
+}
+
+.mini-stat {
+  flex: 1 1 110px;
+}
+
+.info-list p,
+.categories p,
+.compare-column p,
+.compare-column ul,
+.watchlist-card p {
+  margin: 0;
+}
+
+.info-list,
+.categories {
+  display: grid;
+  gap: 10px;
+}
+
+.categories {
+  padding-top: 4px;
+  border-top: 1px solid #e4ecf2;
+}
+
+.card-actions {
+  flex-wrap: wrap;
+}
+
+.compare-panel {
+  overflow-x: auto;
+}
+
+.compare-grid {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.compare-column {
+  padding: 18px;
+  background: #f7fbfc;
+  border-radius: 18px;
+}
+
+.compare-column ul {
+  padding-left: 18px;
+}
+
+.watchlist-grid {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.watchlist-card {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-form {
+  display: grid;
+  gap: 20px;
+}
+
+.success-text {
+  color: #0f766e;
+  font-weight: 700;
+}
+
+.banner.error {
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: #f8d7da;
+  color: #842029;
+}
+
+.empty-state {
+  text-align: left;
+}
+
+@media (max-width: 900px) {
+  .dashboard-grid,
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .status-card,
+  .topbar,
+  .section-header,
+  .card-top,
+  .price-row,
+  .form-footer {
+    flex-direction: column;
+  }
+
+  .hero-metrics {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding:
+      max(12px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(24px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+  }
+
+  .panel,
+  .trip-card {
+    padding: 18px;
+    border-radius: 18px;
+  }
+
+  .tabbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tab,
+  .primary-button,
+  .secondary-button {
+    width: 100%;
+  }
+
+  .trip-grid,
+  .watchlist-grid,
+  .compare-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .trip-grid {
+    gap: 14px;
+  }
+
+  .trip-card h3,
+  .watchlist-card h3,
+  .compare-column h3 {
+    font-size: 1.2rem;
+  }
+
+  .price-grid,
+  .card-actions {
+    flex-direction: column;
+  }
+
+  .mini-stat,
+  .status-card {
+    width: 100%;
+    max-width: none;
+  }
+
+  .categories,
+  .info-list {
+    gap: 8px;
+    font-size: 0.96rem;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
