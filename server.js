@@ -28,12 +28,94 @@ const MONTH_NAMES = [
 app.use(cors());
 app.use(express.json());
 
+function hasSupabaseRestConfig() {
+  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
+function buildSupabaseRestConfig() {
+  const baseUrl = String(process.env.SUPABASE_URL || "").trim().replace(/\/$/, "");
+  const serviceRoleKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  if (!baseUrl || !serviceRoleKey) {
+    return null;
+  }
+  return {
+    restUrl: `${baseUrl}/rest/v1`,
+    serviceRoleKey,
+  };
+}
+
+const supabaseRest = buildSupabaseRestConfig();
+const DESTINATIONS_STATE_KEY = "trip_scout_destinations";
+
+async function restRequest(pathname, options = {}) {
+  if (!supabaseRest) {
+    throw new Error("Supabase REST config is not available.");
+  }
+
+  const response = await fetch(`${supabaseRest.restUrl}${pathname}`, {
+    method: options.method || "GET",
+    headers: {
+      apikey: supabaseRest.serviceRoleKey,
+      Authorization: `Bearer ${supabaseRest.serviceRoleKey}`,
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    },
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`Supabase REST request failed (${response.status}): ${body || response.statusText}`);
+  }
+
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
+}
+
 function readDestinations() {
   return JSON.parse(fs.readFileSync(DESTINATIONS_FILE, "utf-8"));
 }
 
 function writeDestinations(destinations) {
   fs.writeFileSync(DESTINATIONS_FILE, JSON.stringify(destinations, null, 2));
+}
+
+async function loadDestinations() {
+  if (!hasSupabaseRestConfig()) {
+    return readDestinations();
+  }
+
+  const rows = await restRequest(
+    `/app_state?select=key,value&key=eq.${encodeURIComponent(DESTINATIONS_STATE_KEY)}`
+  );
+  if (rows.length > 0 && Array.isArray(rows[0].value)) {
+    return rows[0].value;
+  }
+
+  const seeded = readDestinations();
+  await saveDestinations(seeded);
+  return seeded;
+}
+
+async function saveDestinations(destinations) {
+  if (!hasSupabaseRestConfig()) {
+    writeDestinations(destinations);
+    return destinations;
+  }
+
+  await restRequest("/app_state?on_conflict=key", {
+    method: "POST",
+    headers: {
+      Prefer: "resolution=merge-duplicates,return=minimal",
+    },
+    body: [
+      {
+        key: DESTINATIONS_STATE_KEY,
+        value: destinations,
+      },
+    ],
+  });
+  return destinations;
 }
 
 function getTripLengthDays(tripLength, customDays) {
@@ -370,11 +452,15 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, app: "Trip Scout" });
 });
 
-app.get("/api/destinations", (_req, res) => {
-  res.json(readDestinations());
+app.get("/api/destinations", async (_req, res) => {
+  try {
+    res.json(await loadDestinations());
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 });
 
-app.post("/api/trips/search", (req, res) => {
+app.post("/api/trips/search", async (req, res) => {
   const {
     origin,
     query,
@@ -385,86 +471,98 @@ app.post("/api/trips/search", (req, res) => {
     sortBy,
     destinationStyle,
   } = req.body;
-  const destinations = filterDestinations(readDestinations(), query).filter((destination) =>
-    matchesStyleFilter(destination, destinationStyle)
-  );
-  const travelers = Math.max(1, Number(travelerCount) || 1);
-
-  const results = destinations
-    .map((destination) =>
-      buildTripOption(destination, origin || "AUS", travelers, tripLength, customDays)
+  try {
+    const destinations = filterDestinations(await loadDestinations(), query).filter((destination) =>
+      matchesStyleFilter(destination, destinationStyle)
     );
-  const filteredResults = applyBudgetFilter(results, maxBudget);
-  const rankedResults = sortResults(filteredResults, sortBy);
+    const travelers = Math.max(1, Number(travelerCount) || 1);
 
-  const bestWeatherIndex = rankedResults.findIndex(
-    (item) => item.priceCategories.bestOverallValueMonth === item.scoring.bestWeatherMonth
-  );
+    const results = destinations
+      .map((destination) =>
+        buildTripOption(destination, origin || "AUS", travelers, tripLength, customDays)
+      );
+    const filteredResults = applyBudgetFilter(results, maxBudget);
+    const rankedResults = sortResults(filteredResults, sortBy);
 
-  const annotatedResults = rankedResults.map((result, index) => {
-    let recommendation = "Best value";
+    const bestWeatherIndex = rankedResults.findIndex(
+      (item) => item.priceCategories.bestOverallValueMonth === item.scoring.bestWeatherMonth
+    );
 
-    if (result.scoring.avoidCandidate) {
-      recommendation = "Avoid";
-    } else if (index === 0) {
-      recommendation = "Cheapest";
-    } else if (bestWeatherIndex === index) {
-      recommendation = "Best weather";
+    const annotatedResults = rankedResults.map((result, index) => {
+      let recommendation = "Best value";
+
+      if (result.scoring.avoidCandidate) {
+        recommendation = "Avoid";
+      } else if (index === 0) {
+        recommendation = "Cheapest";
+      } else if (bestWeatherIndex === index) {
+        recommendation = "Best weather";
+      }
+
+      return {
+        ...result,
+        recommendation,
+      };
+    });
+
+    res.json({
+      origin: origin || "AUS",
+      travelerCount: travelers,
+      tripLength,
+      customDays,
+      maxBudget: Number(maxBudget) || null,
+      sortBy: sortBy || "value",
+      destinationStyle: destinationStyle || "any",
+      results: annotatedResults.map(({ scoring, ...result }) => result),
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+app.post("/api/destinations", async (req, res) => {
+  try {
+    const destinations = await loadDestinations();
+    const payload = req.body;
+    const nextDestination = {
+      ...payload,
+      id:
+        payload.id ||
+        `${payload.name}-${payload.country}`
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, ""),
+    };
+
+    destinations.push(nextDestination);
+    await saveDestinations(destinations);
+    res.status(201).json(nextDestination);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+app.put("/api/destinations/:id", async (req, res) => {
+  try {
+    const destinations = await loadDestinations();
+    const index = destinations.findIndex((destination) => destination.id === req.params.id);
+
+    if (index === -1) {
+      res.status(404).json({ message: "Destination not found" });
+      return;
     }
 
-    return {
-      ...result,
-      recommendation,
+    destinations[index] = {
+      ...destinations[index],
+      ...req.body,
+      id: destinations[index].id,
     };
-  });
 
-  res.json({
-    origin: origin || "AUS",
-    travelerCount: travelers,
-    tripLength,
-    customDays,
-    maxBudget: Number(maxBudget) || null,
-    sortBy: sortBy || "value",
-    destinationStyle: destinationStyle || "any",
-    results: annotatedResults.map(({ scoring, ...result }) => result),
-  });
-});
-
-app.post("/api/destinations", (req, res) => {
-  const destinations = readDestinations();
-  const payload = req.body;
-  const nextDestination = {
-    ...payload,
-    id:
-      payload.id ||
-      `${payload.name}-${payload.country}`
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, ""),
-  };
-
-  destinations.push(nextDestination);
-  writeDestinations(destinations);
-  res.status(201).json(nextDestination);
-});
-
-app.put("/api/destinations/:id", (req, res) => {
-  const destinations = readDestinations();
-  const index = destinations.findIndex((destination) => destination.id === req.params.id);
-
-  if (index === -1) {
-    res.status(404).json({ message: "Destination not found" });
-    return;
+    await saveDestinations(destinations);
+    res.json(destinations[index]);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
   }
-
-  destinations[index] = {
-    ...destinations[index],
-    ...req.body,
-    id: destinations[index].id,
-  };
-
-  writeDestinations(destinations);
-  res.json(destinations[index]);
 });
 
 app.get("/api/integrations/status", async (_req, res) => {
